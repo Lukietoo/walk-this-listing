@@ -1,0 +1,261 @@
+.tour {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.tour .bar {
+  flex-shrink: 0;
+  padding: 0 2%;
+  justify-content: flex-start;
+}
+.tour h1 {
+  margin-left: 12px;
+  border-left: 1px solid var(--line);
+  padding-left: 22px;
+}
+.tour nav,
+.tour nav button,
+.jump,
+.mini div,
+.hints,
+.hints span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tour nav {
+  margin-left: auto;
+}
+.tour nav button,
+.jump {
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  background: white;
+}
+.tour nav button:hover,
+.tour nav button[aria-pressed="true"],
+.jump:hover {
+  background: #eef5ff;
+  color: var(--blue);
+}
+.tour .jump {
+  position: relative;
+  background: var(--blue);
+  color: white;
+  border-color: var(--blue);
+}
+.jump:focus-within {
+  outline: 2px solid #1549bb;
+  outline-offset: 3px;
+}
+.jump select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+  color: var(--ink);
+}
+.viewport {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  background: #e6effa;
+  touch-action: none;
+  user-select: none;
+}
+.mini,
+.hints,
+.reticle,
+.status {
+  position: absolute;
+  pointer-events: none;
+}
+.status {
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  flex-direction: column;
+  background: #eef5ff;
+  color: #344c6f;
+  text-align: center;
+  padding: 20px;
+  pointer-events: auto;
+}
+.status h2 {
+  font-size: 24px;
+  font-weight: 700;
+}
+.spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid #bfd4ef;
+  border-top-color: var(--blue);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.mini {
+  width: clamp(150px, 17vw, 235px);
+  right: 24px;
+  top: 24px;
+  background: #ffffffed;
+  box-shadow: 0 5px 18px #142a4426;
+  border-radius: 17px;
+  padding: 10px;
+  backdrop-filter: blur(12px);
+}
+.mini div {
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 650;
+  margin-top: 5px;
+}
+.mini svg:not(.plan) {
+  color: var(--blue);
+}
+.hints {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(22px, env(safe-area-inset-bottom));
+  background: #0b1b33d9;
+  color: white;
+  border: 1px solid #ffffff22;
+  box-shadow: 0 3px 14px #0002;
+  white-space: nowrap;
+  padding: 11px 19px;
+  border-radius: 14px;
+  gap: 20px;
+  font-size: 14px;
+  font-weight: 500;
+  backdrop-filter: blur(8px);
+}
+.hints kbd {
+  background: #ffffff21;
+  border: 1px solid #ffffff54;
+  border-radius: 5px;
+  padding: 2px 6px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+}
+.reticle {
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: white;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 3px #000;
+}
+.stick,
+.hints .touch {
+  display: none;
+}
+@media (max-width: 900px) {
+  .tour h1 {
+    display: none;
+  }
+  .hints {
+    gap: 10px;
+    font-size: 13px;
+    padding: 10px;
+  }
+  .mini {
+    top: 14px;
+    right: 14px;
+    width: 140px;
+    padding: 6px;
+  }
+  .mini div {
+    font-size: 12px;
+  }
+  .tour nav button {
+    padding: 10px;
+  }
+  .tour nav button span {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .hints {
+    white-space: normal;
+    width: max-content;
+    max-width: 93%;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .mini {
+    width: 115px;
+  }
+  .tour .jump {
+    padding: 10px;
+    font-size: 13px;
+    gap: 5px;
+  }
+  .tour nav {
+    gap: 5px;
+  }
+}
+@media (max-width: 360px) {
+  .jump span {
+    display: none;
+  }
+}
+@media (any-pointer: coarse) {
+  .hints .desktop {
+    display: none;
+  }
+  .hints .touch {
+    display: flex;
+  }
+  .stick {
+    position: absolute;
+    bottom: max(86px, 12%);
+    left: 7%;
+    width: 114px;
+    height: 114px;
+    display: grid;
+    place-items: center;
+    touch-action: none;
+    border-radius: 50%;
+    border: 2px solid #fffa;
+    background: #13264040;
+    backdrop-filter: blur(4px);
+  }
+  .stick i {
+    width: 48px;
+    height: 48px;
+    background: #fffe;
+    box-shadow: 0 2px 6px #06193335;
+    border-radius: 50%;
+    transform: translate(var(--dx, 0), var(--dy, 0));
+  }
+}
+@media (max-height: 500px) {
+  .stick {
+    bottom: 18px;
+    left: 22px;
+  }
+  .mini {
+    width: 108px;
+  }
+  .hints {
+    bottom: 12px;
+  }
+  .tour .bar {
+    height: 53px;
+  }
+}
