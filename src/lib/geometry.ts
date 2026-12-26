@@ -74,20 +74,36 @@ export function panels(plan: FloorPlan): Panel[] {
     return parts;
   });
 }
+// The casing narrows each opening and projects past both faces of the wall.
+export function trim(plan: FloorPlan) {
+  const unit = feet(plan);
+  return { frame: 0.115 * unit, addedDepth: 0.07 * unit };
+}
+
 export function obstacles(plan: FloorPlan): Footprint[] {
-  const solid: Footprint[] = panels(plan).filter(
-    (p) => p.bottom < 6 * feet(plan),
-  );
-  for (const w of plan.walls)
+  const { frame, addedDepth } = trim(plan);
+  const clearance = 6 * feet(plan);
+  const solid: Footprint[] = panels(plan)
+    .filter((p) => p.bottom < clearance)
+    .map((p) => ({ ...p, depth: p.depth + addedDepth }));
+  for (const w of plan.walls) {
     for (const o of openingsOn(plan, w)) {
-      if (o.type === "window")
+      // A sill already blocks the window. Also guard floor-level glass and low headers.
+      if (o.sill > 0) continue;
+      const blocked = o.type === "window" || o.height - frame < clearance;
+      const width = blocked ? o.width : frame;
+      const centers = blocked
+        ? [o.width / 2]
+        : [frame / 2, o.width - frame / 2];
+      for (const center of centers)
         solid.push({
-          position: along(w, o.offset + o.width / 2),
+          position: along(w, o.offset + center),
           angle: wallAngle(w),
-          width: o.width,
-          depth: w.thickness,
+          width,
+          depth: w.thickness + addedDepth,
         });
     }
+  }
   for (const f of plan.furniture)
     if (f.type !== "rug") {
       solid.push({
@@ -99,34 +115,66 @@ export function obstacles(plan: FloorPlan): Footprint[] {
     }
   return solid;
 }
-export function intersects([x, z]: Point, b: Footprint, radius: number) {
+const clamp = (n: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, n));
+
+// Vector from the closest point on an oriented box to the player's center.
+// At a corner this points radially outward instead of along a world axis.
+function contact([x, z]: Point, b: Footprint, radius: number): Point | null {
   const dx = x - b.position[0],
     dz = z - b.position[1];
   const cos = Math.cos(b.angle),
     sin = Math.sin(b.angle);
-  const u = Math.max(0, Math.abs(dx * cos + dz * sin) - b.width / 2);
-  const v = Math.max(0, Math.abs(dz * cos - dx * sin) - b.depth / 2);
-  return u * u + v * v < radius * radius;
+  const u = dx * cos + dz * sin,
+    v = dz * cos - dx * sin;
+  const du = u - clamp(u, -b.width / 2, b.width / 2);
+  const dv = v - clamp(v, -b.depth / 2, b.depth / 2);
+  if (du * du + dv * dv >= radius * radius) return null;
+  return [du * cos - dv * sin, dv * cos + du * sin];
 }
+
+export function intersects(p: Point, b: Footprint, radius: number) {
+  return contact(p, b, radius) !== null;
+}
+
 export function navigation(plan: FloorPlan) {
   const solids = obstacles(plan);
   const radius = 0.72 * feet(plan);
   const { x, z, w, d } = bounds(plan),
     margin = 12 * feet(plan);
   const clear = (p: Point) =>
-    p[0] > x - margin &&
-    p[0] < x + w + margin &&
-    p[1] > z - margin &&
-    p[1] < z + d + margin &&
+    p[0] >= x - margin &&
+    p[0] <= x + w + margin &&
+    p[1] >= z - margin &&
+    p[1] <= z + d + margin &&
     !solids.some((b) => intersects(p, b, radius));
-  // Short substeps prevent tunneling. Test each axis separately to slide along walls.
-  function move([x, z]: Point, [dx, dz]: Point): Point {
-    const steps = Math.ceil(Math.hypot(dx, dz) / (radius * 0.4));
+
+  function move(start: Point, [dx, dz]: Point): Point {
+    // Keep steps shorter than the radius so the center can't cross thin walls.
+    const steps = Math.ceil(Math.hypot(dx, dz) / (radius * 0.2));
+    let position = start;
     for (let i = 0; i < steps; i++) {
-      if (clear([x + dx / steps, z])) x += dx / steps;
-      if (clear([x, z + dz / steps])) z += dz / steps;
+      const next: Point = [
+        clamp(position[0] + dx / steps, x - margin, x + w + margin),
+        clamp(position[1] + dz / steps, z - margin, z + d + margin),
+      ];
+      let adjusted = false;
+      for (const box of solids) {
+        const hit = contact(next, box, radius);
+        if (!hit) continue;
+        const distance = Math.hypot(...hit);
+        if (!distance) return position;
+        // Remove only penetration, preserving motion tangent to the surface.
+        const push = (radius + 1e-8 - distance) / distance;
+        next[0] += hit[0] * push;
+        next[1] += hit[1] * push;
+        adjusted = true;
+      }
+      // A second obstacle can push us back into the first in a tight gap.
+      if (adjusted && !clear(next)) return position;
+      position = next;
     }
-    return [x, z];
+    return position;
   }
   return { clear, move };
 }

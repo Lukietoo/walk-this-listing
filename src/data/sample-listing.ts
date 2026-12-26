@@ -153,8 +153,8 @@ export const samplePlan = floorPlanSchema.parse({
       rect(0, 0, 21, 14),
       "tile",
       [10.5, 12.85],
-      [10.5, 13.8],
-      0,
+      [10.94, 13.8],
+      4,
     ),
     room(
       "ensuite",
@@ -181,7 +181,7 @@ export const samplePlan = floorPlanSchema.parse({
       "oak",
       [38.45, 17.05],
       [34.1, 14.5],
-      110,
+      125,
     ),
     room(
       "bed2",
@@ -198,7 +198,7 @@ export const samplePlan = floorPlanSchema.parse({
       rect(26, 17, 7, 7),
       "stone",
       [28.63, 20.5],
-      [27.05, 20.5],
+      [27.05, 20.8],
       90,
     ),
     room(
@@ -226,7 +226,7 @@ export const samplePlan = floorPlanSchema.parse({
       "tile",
       [25.55, 31.7],
       [25.5, 30.1],
-      120,
+      90,
     ),
     room(
       "patio",

@@ -68,7 +68,7 @@ flowchart TD
 - Furniture uses a footprint center, local `[width, depth, height]` and a clockwise rotation in degrees from facing south. Camera headings are clockwise degrees from north.
 - The sample’s 44 × 34 ft exterior rectangle encloses 1,496 sq ft. The fictional listing reports 1,480 sq ft. Listed area is metadata. It does not rescale the walls. The 9 ft ceiling covers the indoor rooms. The back patio sits outside the footprint.
 - The open living and kitchen zones include circulation space and the entry. A short hall serves both secondary bedrooms, a hall bath, laundry and the primary suite.
-- The player has a 0.72 ft radius. Small, axis-separated movement steps slide along walls and furniture. Windows stay solid, even above low sills. Rugs are walkable. The camera can step outside onto the patio or front lawn within a bounded yard.
+- The player has a 0.72 ft radius. Movement uses short steps and slides along the closest surface, including rotated furniture and door corners. The walkthrough and collision checks share the same frame and baseboard dimensions. Windows stay solid, even above low sills. Rugs are walkable. The camera can step outside onto the patio or front lawn within a bounded yard.
 - Furniture parts share one merged mesh. Floor textures, plants and trees are generated in code. Rendering pauses while the camera and scene are idle.
 
 ## Decisions
@@ -90,7 +90,7 @@ npm run typecheck
 npm run build
 ```
 
-Vitest covers the schema, furniture clearances, windows, doors and high-speed movement. A half-foot grid search runs the same collision code as the camera, starting at the front door and checking every destination without using the lawn as a shortcut. This checks the sample, not arbitrary future plans.
+Vitest covers the schema, window and furniture clearances, both directions through every door, and off-center approaches at walking and sprint speeds. It also checks for two feet of unobstructed forward motion after every jump and a straight walk from the kitchen to the patio. A half-foot grid search runs the same collision code as the camera, starting at the front door and checking every destination without using the lawn as a shortcut. This checks the sample, not arbitrary future plans.
 
 For a manual smoke test, open the drawing, check its dimensions, enter the house, walk from the living area to the kitchen and cross the patio slider. Return through the hall, try each room jump and toggle lighting. Confirm that O returns you to your last walking position and Esc releases the mouse. Test on a touch device before release.
 

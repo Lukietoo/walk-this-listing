@@ -5,6 +5,7 @@ import {
   feet,
   openingsOn,
   panels,
+  trim,
   wallAngle,
 } from "@/lib/geometry";
 import type { FloorPlan } from "@/lib/schema";
@@ -22,6 +23,7 @@ function Block({ at, size, color }: { at: Vec3; size: Vec3; color: string }) {
 }
 function Structure({ plan }: { plan: FloorPlan }) {
   const unit = feet(plan);
+  const { frame, addedDepth } = trim(plan);
   const pieces = useMemo(() => panels(plan), [plan]);
   const furniture = useMemo(() => buildFurniture(plan.furniture), [plan]);
   return (
@@ -37,7 +39,7 @@ function Structure({ plan }: { plan: FloorPlan }) {
             {!bottom && (
               <Block
                 at={[0, 0.19 * unit, 0]}
-                size={[width, 0.38 * unit, depth + 0.07 * unit]}
+                size={[width, 0.38 * unit, depth + addedDepth]}
                 color="#e0d6c9"
               />
             )}
@@ -47,8 +49,7 @@ function Structure({ plan }: { plan: FloorPlan }) {
       {plan.walls.flatMap((w) =>
         openingsOn(plan, w).map((o) => {
           const [x, z] = along(w, o.offset + o.width / 2);
-          const frame = 0.115 * unit,
-            depth = w.thickness + 0.07 * unit;
+          const depth = w.thickness + addedDepth;
           const color = o.type === "door" ? "#c09367" : "#435362";
           return (
             <group
