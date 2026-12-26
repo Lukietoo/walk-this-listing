@@ -1,7 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Component, useEffect, type ReactNode } from "react";
+import { Component, useEffect, useRef, type ReactNode } from "react";
 import {
   ChevronLeft,
   Moon,
@@ -12,8 +12,9 @@ import {
 } from "lucide-react";
 import { samplePlan as plan } from "@/data/sample-listing";
 import { Joystick } from "@/components/walk/Joystick";
-import { MiniMap, RoomMap } from "@/components/walk/RoomMap";
-import { useTour, start } from "@/components/walk/store";
+import { MiniMap, RoomMap, RoomPicker } from "@/components/walk/RoomMap";
+import { contains } from "@/lib/geometry";
+import { useTour } from "@/components/walk/store";
 import "./walk.css";
 
 const Scene = dynamic(() => import("@/components/walk/Scene"), { ssr: false });
@@ -22,25 +23,62 @@ class SceneBoundary extends Component<{ children: ReactNode }> {
   static getDerivedStateFromError() {
     return { failed: true };
   }
+  componentDidCatch() {
+    useTour.getState().fail("unavailable");
+  }
   render() {
-    return this.state.failed ? (
-      <div className="status">
-        <h2>3D view unavailable</h2>
-        <p>Use a browser with WebGL 2 and hardware acceleration enabled.</p>
-        <Link href="/preview" className="primary">
-          View floor plan
-        </Link>
-      </div>
-    ) : (
-      this.props.children
-    );
+    return this.state.failed ? null : this.props.children;
   }
 }
+
+function PlanFallback() {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const status = useTour((s) => s.status);
+  const pose = useTour((s) => s.pose);
+  const jump = useTour((s) => s.jump);
+  const retry = useTour((s) => s.retry);
+  const room = plan.rooms.find((r) => contains(r, pose.position));
+  useEffect(() => {
+    if (document.pointerLockElement) document.exitPointerLock();
+    heading.current?.focus();
+  }, []);
+  return (
+    <section className="plan-fallback" aria-labelledby="fallback-title">
+      <div className="map-inner">
+        <div className="map-title">
+          <div>
+            <h2 id="fallback-title" tabIndex={-1} ref={heading}>
+              {status === "lost"
+                ? "3D view interrupted"
+                : "3D view unavailable"}
+            </h2>
+            <p>
+              Explore the floor plan or choose where to retry 3D. The tour
+              requires WebGL 2.
+            </p>
+          </div>
+          <button type="button" className="primary" onClick={retry}>
+            Retry 3D
+          </button>
+        </div>
+        <p role="status">Selected location · {room?.name ?? "Outside"}</p>
+        <RoomPicker choose={(r) => jump(r.entry)} />
+      </div>
+    </section>
+  );
+}
+
 export default function Walk() {
+  const status = useTour((s) => s.status);
+  const fallback = status === "lost" || status === "unavailable";
+  const ready = status === "ready";
+  const location = useTour(
+    (s) =>
+      plan.rooms.find((r) => contains(r, s.pose.position))?.name ?? "Outside",
+  );
   const evening = useTour((s) => s.evening);
   const overview = useTour((s) => s.overview);
   const locked = useTour((s) => s.locked);
-  const ready = useTour((s) => s.ready);
   const toggleOverview = useTour((s) => s.toggleOverview);
   const mapOpen = useTour((s) => s.mapOpen);
   const openMap = () => useTour.setState({ mapOpen: true, stick: null });
@@ -48,17 +86,7 @@ export default function Walk() {
   useEffect(
     () => () => {
       if (document.pointerLockElement) document.exitPointerLock();
-      useTour.setState({
-        overview: false,
-        mapOpen: false,
-        ready: false,
-        locked: false,
-        lockFailed: false,
-        stick: null,
-        pose: start,
-        destination: start,
-        evening: false,
-      });
+      useTour.setState(useTour.getInitialState());
     },
     [],
   );
@@ -70,40 +98,59 @@ export default function Walk() {
           Listing
         </Link>
         <h1>{plan.listing?.address}</h1>
-        <nav>
-          <button
-            className="jump"
-            aria-label="Jump to room"
-            aria-haspopup="dialog"
-            onClick={openMap}
-            disabled={!ready}
-          >
-            <MapIcon size={18} />
-            <span>Jump to room</span>
-          </button>
-          <button
-            disabled={!ready}
-            onClick={toggleOverview}
-            aria-pressed={overview}
-            aria-label={overview ? "Return to walking" : "Overview"}
-            title="Toggle overview (O)"
-          >
-            {overview ? <Footprints size={18} /> : <Box size={18} />}
-            <span>{overview ? "Walk" : "Overview"}</span>
-          </button>
-          <button
-            onClick={() => useTour.setState({ evening: !evening })}
-            aria-label={evening ? "Switch to day" : "Switch to evening"}
-            title={evening ? "Switch to day" : "Switch to evening"}
-          >
-            {evening ? <Sun size={18} /> : <Moon size={18} />}
-            <span>{evening ? "Day" : "Evening"}</span>
-          </button>
-        </nav>
+        {fallback ? (
+          <Link className="ml-auto font-semibold" href="/preview">
+            View floor plan
+          </Link>
+        ) : (
+          <nav>
+            <button
+              className="jump"
+              aria-label="Jump to room"
+              aria-keyshortcuts="M"
+              title="Jump to room (M)"
+              aria-haspopup="dialog"
+              onClick={openMap}
+              disabled={!ready}
+            >
+              <MapIcon size={18} />
+              <span>Jump to room</span>
+            </button>
+            <button
+              disabled={!ready}
+              onClick={toggleOverview}
+              aria-pressed={overview}
+              aria-keyshortcuts="O"
+              aria-label={overview ? "Return to walking" : "Overview"}
+              title="Toggle overview (O)"
+            >
+              {overview ? <Footprints size={18} /> : <Box size={18} />}
+              <span>{overview ? "Walk" : "Overview"}</span>
+            </button>
+            <button
+              disabled={!ready}
+              onClick={() => useTour.setState({ evening: !evening })}
+              aria-label={evening ? "Switch to day" : "Switch to evening"}
+              title={evening ? "Switch to day" : "Switch to evening"}
+            >
+              {evening ? <Sun size={18} /> : <Moon size={18} />}
+              <span>{evening ? "Day" : "Evening"}</span>
+            </button>
+          </nav>
+        )}
       </header>
-      <section className="viewport" aria-label="3D home tour">
-        <SceneBoundary>
-          <Scene />
+      {fallback ? (
+        <PlanFallback />
+      ) : (
+        <section className="viewport" aria-label="3D home tour">
+          <SceneBoundary>
+            <Scene />
+          </SceneBoundary>
+          <span className="sr-only" role="status">
+            {ready &&
+              !mapOpen &&
+              (overview ? "House overview" : `Walking tour · ${location}`)}
+          </span>
           {!ready && (
             <div className="status" role="status">
               <div className="spinner" />
@@ -121,7 +168,12 @@ export default function Walk() {
               {locked && <div className="reticle" />}
               <div className="hints">
                 {overview ? (
-                  "Drag to orbit · Pinch or scroll to zoom"
+                  <>
+                    <span className="desktop">
+                      Drag or use arrows to orbit · Scroll or use + / − to zoom
+                    </span>
+                    <span className="touch">Drag to orbit · Pinch to zoom</span>
+                  </>
                 ) : (
                   <>
                     <span className="desktop">
@@ -152,8 +204,8 @@ export default function Walk() {
               </div>
             </>
           )}
-        </SceneBoundary>
-      </section>
+        </section>
+      )}
       {mapOpen && <RoomMap />}
     </main>
   );

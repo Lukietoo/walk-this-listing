@@ -431,3 +431,42 @@
     max-height: max(220px, calc(90dvh - 80px));
   }
 }
+
+.plan-fallback {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #eef5ff;
+  padding: 16px;
+}
+.plan-fallback .map-inner {
+  max-width: 840px;
+  margin: 0 auto;
+  background: white;
+  border-radius: 18px;
+}
+.plan-fallback .map-title {
+  flex-wrap: wrap;
+}
+.plan-fallback .map-title p {
+  display: block;
+  max-width: 56ch;
+}
+.plan-fallback .primary {
+  min-height: 44px;
+  padding: 10px 16px;
+  font-size: 15px;
+}
+.plan-fallback [role="status"] {
+  font-weight: 650;
+  color: #204fbe;
+  margin-bottom: 12px;
+}
+@media (max-width: 560px) {
+  .plan-fallback {
+    padding: 8px;
+  }
+  .plan-fallback .map-inner {
+    padding: 12px;
+  }
+}

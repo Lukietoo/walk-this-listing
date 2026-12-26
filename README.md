@@ -24,14 +24,18 @@ Open [localhost:3000](http://localhost:3000). Select the drawing for [the inspec
 | Look | Click for pointer lock, drag or use arrow keys | Swipe on the right side of the scene |
 | Move | WASD, hold Shift for faster motion | Drag in the lower-left corner |
 | Use the toolbar | Esc releases the cursor | Tap a control |
-| Inspect the house | O or Overview, drag to orbit and scroll to zoom | Overview, drag and pinch |
+| Inspect the house | O or Overview, drag or use arrows to orbit, scroll or press + / − to zoom | Overview, drag and pinch |
 | Change rooms | M, minimap or Jump to room | Tap the minimap or Jump to room |
 | Toggle lighting | Evening or Day | Evening or Day |
 | Return to the listing | Listing | Listing |
 
 On a phone, put your left thumb in the lower-left area of the scene. The joystick centers on your touch. Drag farther to walk faster and lift to stop. Use your right thumb to look around while moving. Rotating your phone or leaving the app stops movement.
 
-The minimap is north-up. The blue marker tracks the camera and the cone indicates its heading. Select a room on the expanded map or use its keyboard-accessible room list to start at the doorway. The tour pauses while the map is open. Esc closes it without changing your position. Doors are rendered open. From the living room, head north to the kitchen or turn east through the wide opening into the hall. The primary bedroom has the only entrance to its ensuite.
+The minimap is north-up. The blue marker tracks the camera and the cone indicates its heading. Select a room on the expanded map or use its keyboard-accessible room list to start at the doorway. Press M even while walking with the mouse locked. It releases the cursor and opens the map. The tour pauses while the map is open. Esc closes it without changing your position. Doors are rendered open. From the living room, head north to the kitchen or turn east through the wide opening into the hall. The primary bedroom has the only entrance to its ensuite.
+
+### When 3D is unavailable
+
+If the renderer fails to start or the browser loses its WebGL context, the tour switches to the interactive floor plan. Select a room on the drawing or use Tab and Enter in the room list. **Retry 3D** starts at the selected room, or at your last walking position and heading if you left the selection alone. Your day or evening setting stays in place. The listing and full-size preview remain available without WebGL.
 
 ## Architecture
 
@@ -96,7 +100,9 @@ npm run build
 
 Vitest covers the schema, window and furniture clearances, both directions through every door, and off-center approaches at walking and sprint speeds. It also checks for two feet of unobstructed forward motion after every jump and a straight walk from the kitchen to the patio. Three.js raycasts check the actual instanced geometry at doors, windows and frames. A half-foot grid search runs the same collision code as the camera, starting at the front door and checking every destination without using the lawn as a shortcut. This checks the sample, not arbitrary future plans.
 
-For a manual smoke test, open the drawing, check its dimensions, enter the house, walk from the living area to the kitchen and cross the patio slider. Return through the hall, try each room jump and toggle lighting. Confirm that O returns you to your last walking position and Esc releases the mouse. Test on a touch device before release.
+Recovery tests check the fallback markup, interrupted input, repeated failures and room selection across retries. Overview tests run the keyboard commands against a Three.js camera and the orbit controls used by drei.
+
+For a manual smoke test, open the drawing, check its dimensions, enter the house, walk from the living area to the kitchen and cross the patio slider. Return through the hall, try each room jump and toggle lighting. Confirm that O returns you to your last walking position and Esc releases the mouse. Test on a touch device before release. With WebGL disabled, confirm that the plan and room buttons are usable by keyboard and that a failed retry preserves your selection.
 
 ## Milestones
 

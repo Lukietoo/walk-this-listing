@@ -4,14 +4,17 @@ import { useEffect, useRef, useMemo } from "react";
 import { bounds, feet, navigation, radians } from "@/lib/geometry";
 import type { FloorPlan } from "@/lib/schema";
 import { cameraLook } from "@/lib/input";
+import { orbitByKey, type Orbit } from "./overview";
 import { useTour } from "./store";
 
 export function Controls({ plan }: { plan: FloorPlan }) {
   const invalidate = useThree((state) => state.invalidate);
   const camera = useThree((state) => state.camera);
-  const canvas = useThree((state) => state.gl.domElement);
+  const gl = useThree((state) => state.gl);
+  const canvas = gl.domElement;
   const overview = useTour((s) => s.overview);
   const destination = useTour((s) => s.destination);
+  const orbit = useRef<Orbit>(null);
   const keys = useRef(new Set<string>());
   const current = useRef({ ...destination, pitch: -0.145 });
   const nav = useMemo(() => navigation(plan), [plan]);
@@ -21,6 +24,15 @@ export function Controls({ plan }: { plan: FloorPlan }) {
   const aspect = useThree((s) => s.size.width / s.size.height);
   const distance = span * Math.max(1, 0.38 + 0.75 / aspect);
 
+  useEffect(() => {
+    // Context loss is a canvas event, outside React's render error boundary.
+    const lost = () => {
+      if (canvas.isConnected) useTour.getState().fail("lost");
+    };
+    canvas.addEventListener("webglcontextlost", lost);
+    if (gl.getContext().isContextLost()) lost();
+    return () => canvas.removeEventListener("webglcontextlost", lost);
+  }, [canvas, gl]);
   useEffect(() => {
     current.current = { ...destination, pitch: -0.145 };
     invalidate();
@@ -106,22 +118,33 @@ export function Controls({ plan }: { plan: FloorPlan }) {
       keys.current.clear();
     };
     const keydown = (e: KeyboardEvent) => {
-      if (e.altKey || e.metaKey || e.ctrlKey || useTour.getState().mapOpen)
-        return;
+      const tour = useTour.getState();
       if (
-        e.code === "KeyM" &&
-        !e.repeat &&
-        useTour.getState().ready &&
-        !document.pointerLockElement
-      ) {
+        e.altKey ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.defaultPrevented ||
+        tour.mapOpen ||
+        tour.status !== "ready"
+      )
+        return;
+      if (e.code === "KeyM" && !e.repeat) {
+        if (document.pointerLockElement === canvas) document.exitPointerLock();
         useTour.setState({ mapOpen: true });
         return;
       }
-      if (e.code.startsWith("Arrow") && !overview) e.preventDefault();
+      if (e.code === "KeyO" && !e.repeat) {
+        tour.toggleOverview();
+        return;
+      }
+      if (overview) {
+        if (orbit.current && orbitByKey(orbit.current, e.key))
+          e.preventDefault();
+        return;
+      }
+      if (e.code.startsWith("Arrow")) e.preventDefault();
+      keys.current.add(e.code);
       invalidate();
-      if (e.code === "KeyO" && !e.repeat && useTour.getState().ready)
-        useTour.getState().toggleOverview();
-      else keys.current.add(e.code);
     };
     const keyup = (e: KeyboardEvent) => keys.current.delete(e.code);
     const reset = () => {
@@ -168,9 +191,10 @@ export function Controls({ plan }: { plan: FloorPlan }) {
     };
   }, [canvas, overview, invalidate]);
   useFrame((_, dt) => {
-    if (overview || useTour.getState().mapOpen) return;
+    const { stick, status, pose, mapOpen } = useTour.getState();
+    if (overview || mapOpen || (status !== "loading" && status !== "ready"))
+      return;
     const view = current.current;
-    const { stick, ready, pose } = useTour.getState();
     const pressed = (code: string) => Number(keys.current.has(code));
     const turn = pressed("ArrowRight") - pressed("ArrowLeft");
     const tilt = pressed("ArrowUp") - pressed("ArrowDown");
@@ -199,18 +223,19 @@ export function Controls({ plan }: { plan: FloorPlan }) {
     camera.position.set(view.position[0], 5.25 * unit, view.position[1]);
     camera.rotation.set(view.pitch, -yaw, 0, "YXZ");
     if (
-      !ready ||
+      status === "loading" ||
       pose.position !== view.position ||
       pose.heading !== view.heading
     ) {
       useTour.setState({
-        ready: true,
+        status: "ready",
         pose: { position: view.position, heading: view.heading },
       });
     }
   });
   return overview ? (
     <OrbitControls
+      ref={orbit}
       makeDefault
       target={[x + w / 2, 0, z + d / 2]}
       minDistance={6 * unit}

@@ -30,9 +30,6 @@ export function MiniMap({ onOpen }: { onOpen: () => void }) {
 
 export function RoomMap() {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [highlight, setHighlight] = useState<string>();
-  const pose = useTour((s) => s.pose);
-  const current = plan.rooms.find((r) => contains(r, pose.position));
   const jump = useTour((s) => s.jump);
   useEffect(() => {
     const node = dialog.current!;
@@ -69,37 +66,46 @@ export function RoomMap() {
             <X size={20} />
           </button>
         </div>
-        <div className="map-body">
-          <div className="paper">
-            <Plan
-              plan={plan}
-              pose={pose}
-              activeRoom={highlight ?? current?.id}
-              chooseRoom={choose}
-              highlightRoom={setHighlight}
-            />
-          </div>
-          <div className="room-list">
-            {plan.rooms.map((r) => (
-              <button
-                key={r.id}
-                aria-current={r.id === current?.id ? "location" : undefined}
-                data-highlighted={r.id === highlight}
-                onFocus={() => setHighlight(r.id)}
-                onBlur={() => setHighlight(undefined)}
-                onPointerEnter={() => setHighlight(r.id)}
-                onPointerLeave={() => setHighlight(undefined)}
-                onClick={() => choose(r)}
-              >
-                {r.name}
-                {r.id === current?.id && (
-                  <MapPin size={16} aria-label="Current room" />
-                )}
-              </button>
-            ))}
-          </div>
-        </div>
+        <RoomPicker choose={choose} />
       </div>
     </dialog>
+  );
+}
+
+export function RoomPicker({ choose }: { choose: (room: Room) => void }) {
+  const [highlight, setHighlight] = useState<string>();
+  const pose = useTour((s) => s.pose);
+  const current = plan.rooms.find((r) => contains(r, pose.position));
+  return (
+    <div className="map-body">
+      <div className="paper">
+        <Plan
+          plan={plan}
+          pose={pose}
+          activeRoom={highlight ?? current?.id}
+          chooseRoom={choose}
+          highlightRoom={setHighlight}
+        />
+      </div>
+      <div className="room-list">
+        {plan.rooms.map((r) => (
+          <button
+            key={r.id}
+            aria-current={r.id === current?.id ? "location" : undefined}
+            data-highlighted={r.id === highlight}
+            onFocus={() => setHighlight(r.id)}
+            onBlur={() => setHighlight(undefined)}
+            onPointerEnter={() => setHighlight(r.id)}
+            onPointerLeave={() => setHighlight(undefined)}
+            onClick={() => choose(r)}
+          >
+            {r.name}
+            {r.id === current?.id && (
+              <MapPin size={16} aria-label="Current room" />
+            )}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
