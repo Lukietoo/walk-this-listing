@@ -3,6 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef, useMemo } from "react";
 import { bounds, feet, navigation, radians } from "@/lib/geometry";
 import type { FloorPlan } from "@/lib/schema";
+import { cameraLook } from "@/lib/input";
 import { useTour } from "./store";
 
 export function Controls({ plan }: { plan: FloorPlan }) {
@@ -45,14 +46,18 @@ export function Controls({ plan }: { plan: FloorPlan }) {
     const look = (dx: number, dy: number, scale: number) => {
       const view = current.current;
       invalidate();
-      view.heading += dx * scale;
-      view.pitch = Math.min(
-        1.25,
-        Math.max(-1.35, view.pitch - radians(dy * scale)),
+      Object.assign(
+        view,
+        cameraLook(view.heading, view.pitch, dx * scale, -dy * scale),
       );
     };
     const down = (e: PointerEvent) => {
-      if (overview || e.button !== 0 || document.pointerLockElement === canvas)
+      if (
+        pointer !== undefined ||
+        overview ||
+        e.button !== 0 ||
+        document.pointerLockElement === canvas
+      )
         return;
       pointer = e.pointerId;
       px = e.clientX;
@@ -101,13 +106,18 @@ export function Controls({ plan }: { plan: FloorPlan }) {
       keys.current.clear();
     };
     const keydown = (e: KeyboardEvent) => {
-      if (
-        e.altKey ||
-        e.metaKey ||
-        e.ctrlKey ||
-        e.target instanceof HTMLSelectElement
-      )
+      if (e.altKey || e.metaKey || e.ctrlKey || useTour.getState().mapOpen)
         return;
+      if (
+        e.code === "KeyM" &&
+        !e.repeat &&
+        useTour.getState().ready &&
+        !document.pointerLockElement
+      ) {
+        useTour.setState({ mapOpen: true });
+        return;
+      }
+      if (e.code.startsWith("Arrow") && !overview) e.preventDefault();
       invalidate();
       if (e.code === "KeyO" && !e.repeat && useTour.getState().ready)
         useTour.getState().toggleOverview();
@@ -120,7 +130,9 @@ export function Controls({ plan }: { plan: FloorPlan }) {
       pointer = undefined;
     };
     const unsubscribe = useTour.subscribe((s, old) => {
-      if (s.stick !== old.stick) invalidate();
+      if ((s.mapOpen && !old.mapOpen) || s.destination !== old.destination)
+        reset();
+      if (s.stick !== old.stick || s.mapOpen !== old.mapOpen) invalidate();
     });
     canvas.addEventListener("click", enter);
     document.addEventListener("pointerlockerror", failed);
@@ -150,10 +162,20 @@ export function Controls({ plan }: { plan: FloorPlan }) {
     };
   }, [canvas, overview, invalidate]);
   useFrame((_, dt) => {
-    if (overview) return;
+    if (overview || useTour.getState().mapOpen) return;
     const view = current.current;
     const { stick, ready, pose } = useTour.getState();
     const pressed = (code: string) => Number(keys.current.has(code));
+    const turn = pressed("ArrowRight") - pressed("ArrowLeft");
+    const tilt = pressed("ArrowUp") - pressed("ArrowDown");
+    if (turn || tilt) {
+      const degrees = Math.min(0.065, dt) * 90;
+      Object.assign(
+        view,
+        cameraLook(view.heading, view.pitch, turn * degrees, tilt * degrees),
+      );
+      invalidate();
+    }
     const forward = pressed("KeyW") - pressed("KeyS") - stick[1];
     const side = pressed("KeyD") - pressed("KeyA") + stick[0];
     const pace = pressed("ShiftLeft") || pressed("ShiftRight") ? 10 : 5.4;

@@ -17,7 +17,7 @@
 .tour nav,
 .tour nav button,
 .jump,
-.mini div,
+.mini span,
 .hints,
 .hints span {
   display: flex;
@@ -42,24 +42,11 @@
   background: #eef5ff;
   color: var(--blue);
 }
-.tour .jump {
+.tour nav button.jump {
   position: relative;
   background: var(--blue);
   color: white;
   border-color: var(--blue);
-}
-.jump:focus-within {
-  outline: 2px solid #1549bb;
-  outline-offset: 3px;
-}
-.jump select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  opacity: 0;
-  cursor: pointer;
-  font-size: 16px;
-  color: var(--ink);
 }
 .viewport {
   flex: 1;
@@ -107,6 +94,7 @@
   }
 }
 .mini {
+  pointer-events: auto;
   width: clamp(150px, 17vw, 235px);
   right: 24px;
   top: 24px;
@@ -116,7 +104,7 @@
   padding: 10px;
   backdrop-filter: blur(12px);
 }
-.mini div {
+.mini span {
   justify-content: center;
   font-size: 14px;
   font-weight: 650;
@@ -179,13 +167,13 @@
     width: 140px;
     padding: 6px;
   }
-  .mini div {
+  .mini span {
     font-size: 12px;
   }
   .tour nav button {
     padding: 10px;
   }
-  .tour nav button span {
+  .tour nav button:not(.jump) span {
     display: none;
   }
 }
@@ -200,7 +188,7 @@
   .mini {
     width: 115px;
   }
-  .tour .jump {
+  .tour nav button.jump {
     padding: 10px;
     font-size: 13px;
     gap: 5px;
@@ -241,7 +229,7 @@
     background: #fffe;
     box-shadow: 0 2px 6px #06193335;
     border-radius: 50%;
-    transform: translate(var(--dx, 0), var(--dy, 0));
+    pointer-events: none;
   }
 }
 @media (max-height: 500px) {
@@ -257,5 +245,164 @@
   }
   .tour .bar {
     height: 53px;
+  }
+}
+.tour nav button {
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+}
+.tour nav button.jump:hover {
+  background: #184cd5;
+  color: white;
+}
+.tour nav button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+.mini-expand {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+.mini:hover {
+  box-shadow:
+    0 5px 22px #142a4440,
+    0 0 0 2px var(--blue);
+}
+.room-map {
+  width: min(92vw, 840px);
+  max-height: 92dvh;
+  overscroll-behavior: contain;
+}
+.map-inner {
+  padding: 22px;
+}
+.map-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.map-title h2 {
+  font: 800 23px var(--display);
+  letter-spacing: -0.035em;
+}
+.map-title p {
+  font-size: 14px;
+  color: #526784;
+  margin-top: 2px;
+}
+.map-title .tool {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+.map-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 205px;
+  gap: 16px;
+}
+.map-body .paper {
+  border-radius: 14px;
+  padding: 12px;
+  display: grid;
+  align-items: center;
+}
+.room-list {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+}
+.room-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 44px;
+  border-radius: 9px;
+  padding: 8px 12px;
+  text-align: left;
+  color: #364961;
+  font-size: 15px;
+  font-weight: 600;
+}
+.room-list button svg {
+  flex: none;
+}
+.room-list button[aria-current] {
+  background: #e6efff;
+  color: #204fbe;
+}
+.room-list button[data-highlighted="true"] {
+  background: var(--blue);
+  color: white;
+}
+@media (max-width: 700px) {
+  .room-map {
+    width: min(95vw, 500px);
+  }
+  .map-inner {
+    padding: 16px;
+  }
+  .map-title {
+    margin-bottom: 12px;
+  }
+  .map-title h2 {
+    font-size: 20px;
+  }
+  .map-body {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .room-list {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px;
+  }
+  .room-list button {
+    font-size: 14px;
+    padding: 7px 8px;
+    background: #f4f7fb;
+  }
+  .map-body .paper {
+    padding: 6px;
+  }
+  .mini-expand {
+    top: 6px;
+    right: 6px;
+    width: 12px;
+  }
+}
+@media (max-height: 580px) {
+  .room-map {
+    width: min(95vw, 870px);
+  }
+  .map-inner {
+    padding: 12px 16px;
+  }
+  .map-title {
+    margin-bottom: 8px;
+  }
+  .map-title p {
+    display: none;
+  }
+  .map-body {
+    grid-template-columns: 1fr 1.1fr;
+    gap: 10px;
+  }
+  .room-list {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2px;
+  }
+  .room-list button {
+    font-size: 14px;
+    padding: 5px 8px;
+  }
+  .map-body .paper {
+    padding: 4px;
+  }
+  .map-body .plan {
+    max-height: max(220px, calc(90dvh - 80px));
   }
 }

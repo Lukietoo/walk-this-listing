@@ -1,11 +1,15 @@
 "use client";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Component, useEffect, type PointerEvent, type ReactNode } from "react";
+import {
+  Component,
+  useEffect,
+  useRef,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 import {
   ChevronLeft,
-  ChevronDown,
-  MapPin,
   Moon,
   Sun,
   Box,
@@ -13,9 +17,8 @@ import {
   Map as MapIcon,
 } from "lucide-react";
 import { samplePlan as plan } from "@/data/sample-listing";
-import { contains } from "@/lib/geometry";
-
-import { Plan } from "@/components/Plan";
+import { joystickInput } from "@/lib/input";
+import { MiniMap, RoomMap } from "@/components/walk/RoomMap";
 import { useTour, start } from "@/components/walk/store";
 import "./walk.css";
 
@@ -40,44 +43,41 @@ class SceneBoundary extends Component<{ children: ReactNode }> {
   }
 }
 function Joystick() {
+  const pointer = useRef<number | null>(null);
+  const stick = useTour((s) => s.stick);
+  const travel = 33;
+  const release = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerId !== pointer.current) return;
+    pointer.current = null;
+    useTour.setState({ stick: [0, 0] });
+  };
   const update = (e: PointerEvent<HTMLDivElement>) => {
-    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    if (pointer.current !== e.pointerId || useTour.getState().mapOpen) return;
     const box = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - box.left - box.width / 2,
       y = e.clientY - box.top - box.height / 2;
-    const length = Math.max(34, Math.hypot(x, y));
-    useTour.setState({ stick: [x / length, y / length] });
-    e.currentTarget.style.setProperty("--dx", (x / length) * 34 + "px");
-    e.currentTarget.style.setProperty("--dy", (y / length) * 34 + "px");
+    useTour.setState({ stick: joystickInput(x, y, travel) });
   };
   return (
     <div
       className="stick"
       aria-label="Drag joystick to move"
       onPointerDown={(e) => {
+        if (pointer.current !== null) return;
+        pointer.current = e.pointerId;
         e.currentTarget.setPointerCapture(e.pointerId);
         update(e);
       }}
       onPointerMove={update}
-      onLostPointerCapture={(e) => {
-        useTour.setState({ stick: [0, 0] });
-        e.currentTarget.removeAttribute("style");
-      }}
+      onLostPointerCapture={release}
+      onPointerUp={release}
+      onPointerCancel={release}
     >
-      <i />
-    </div>
-  );
-}
-function MiniMap() {
-  const pose = useTour((s) => s.pose);
-  const room = plan.rooms.find((r) => contains(r, pose.position));
-  return (
-    <div className="mini">
-      <Plan plan={plan} mode="mini" pose={pose} />
-      <div>
-        <MapPin size={14} />
-        {room?.name ?? "Outside"}
-      </div>
+      <i
+        style={{
+          transform: `translate(${stick[0] * travel}px,${stick[1] * travel}px)`,
+        }}
+      />
     </div>
   );
 }
@@ -87,13 +87,15 @@ export default function Walk() {
   const locked = useTour((s) => s.locked);
   const ready = useTour((s) => s.ready);
   const toggleOverview = useTour((s) => s.toggleOverview);
-  const jump = useTour((s) => s.jump);
+  const mapOpen = useTour((s) => s.mapOpen);
+  const openMap = () => useTour.setState({ mapOpen: true, stick: [0, 0] });
   const lockFailed = useTour((s) => s.lockFailed);
   useEffect(
     () => () => {
       if (document.pointerLockElement) document.exitPointerLock();
       useTour.setState({
         overview: false,
+        mapOpen: false,
         ready: false,
         locked: false,
         lockFailed: false,
@@ -114,31 +116,16 @@ export default function Walk() {
         </Link>
         <h1>{plan.listing?.address}</h1>
         <nav>
-          <label className="jump">
-            <MapIcon size={17} />
+          <button
+            className="jump"
+            aria-label="Jump to room"
+            aria-haspopup="dialog"
+            onClick={openMap}
+            disabled={!ready}
+          >
+            <MapIcon size={18} />
             <span>Jump to room</span>
-            <ChevronDown size={15} />
-            <select
-              aria-label="Jump to room"
-              value=""
-              onChange={(e) => {
-                const room = plan.rooms.find(
-                  (r) => r.id === e.currentTarget.value,
-                );
-                if (room) jump(room.entry);
-                e.currentTarget.blur();
-              }}
-            >
-              <option value="" disabled>
-                Jump to room
-              </option>
-              {plan.rooms.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          </button>
           <button
             disabled={!ready}
             onClick={toggleOverview}
@@ -172,8 +159,8 @@ export default function Walk() {
             <>
               {!overview && (
                 <>
-                  <MiniMap />
-                  <Joystick />
+                  <MiniMap onOpen={openMap} />
+                  {!mapOpen && <Joystick />}
                 </>
               )}
               {locked && <div className="reticle" />}
@@ -212,6 +199,7 @@ export default function Walk() {
           )}
         </SceneBoundary>
       </section>
+      {mapOpen && <RoomMap />}
     </main>
   );
 }

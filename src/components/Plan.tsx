@@ -1,5 +1,5 @@
 import { bounds, wallAngle, openingsOn, feet } from "@/lib/geometry";
-import type { FloorPlan, Furniture, Pose } from "@/lib/schema";
+import type { FloorPlan, Furniture, Pose, Room } from "@/lib/schema";
 import { useId } from "react";
 
 function Symbol2D({ item }: { item: Furniture }) {
@@ -117,10 +117,16 @@ export function Plan({
   plan,
   mode = "hero",
   pose,
+  activeRoom,
+  chooseRoom,
+  highlightRoom,
 }: {
   plan: FloorPlan;
   mode?: "hero" | "inspect" | "mini";
   pose?: Pose;
+  activeRoom?: string;
+  chooseRoom?: (room: Room) => void;
+  highlightRoom?: (id: string | undefined) => void;
 }) {
   const id = useId();
   const { x, z, w, d } = bounds(plan);
@@ -136,7 +142,7 @@ export function Plan({
   // Expand the minimap in the yard so the camera never walks off the map.
   const [mx, mz] = marker.position;
   const outside = Math.max(0, x - mx, mx - x - w, top - mz, mz - z - d);
-  const pad = (inspect ? 3.6 : 1.1) * unit + (mini ? outside : 0);
+  const pad = (inspect ? 3.6 : 1.1) * unit + (pose ? outside : 0);
   const view = [x - pad, top - pad, w + pad * 2, z + d - top + 2 * pad].join(
     " ",
   );
@@ -187,7 +193,9 @@ export function Plan({
         <polygon
           key={r.id}
           points={r.polygon.map((p) => p.join(",")).join(" ")}
-          fill={`url(#${id + r.floorMaterial})`}
+          fill={
+            r.id === activeRoom ? "#ccdefe" : `url(#${id + r.floorMaterial})`
+          }
           stroke="#839eb6"
           strokeWidth=".07"
         />
@@ -302,6 +310,20 @@ export function Plan({
         <circle r=".87" fill="#2461ed" stroke="white" strokeWidth=".21" />
         <path d="M0 -.53L.42 .36 0 .17 -.42 .36Z" fill="white" />
       </g>
+      {/* The large, keyboard-accessible HTML buttons share these exact destinations. */}
+      {chooseRoom &&
+        plan.rooms.map((room) => (
+          <polygon
+            key={room.id}
+            points={room.polygon.map((p) => p.join(",")).join(" ")}
+            fill="transparent"
+            cursor="pointer"
+            aria-hidden="true"
+            onPointerEnter={() => highlightRoom?.(room.id)}
+            onPointerLeave={() => highlightRoom?.(undefined)}
+            onClick={() => chooseRoom(room)}
+          />
+        ))}
     </svg>
   );
 }

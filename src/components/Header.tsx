@@ -69,13 +69,15 @@ export function Header() {
               <Footprints />
               <p>
                 <b>Walk inside</b>Choose Walk this listing. Click the scene to
-                look around with your mouse and move with WASD. On touchscreens,
-                drag to look and use the joystick to move.
+                look around with your mouse, or use the arrow keys. Move with
+                WASD. On touchscreens, drag to look and use the joystick to
+                move.
               </p>
               <Sun />
               <p>
-                <b>Change your view</b>Press Esc to release the mouse, jump to a
-                room, or switch to evening. Press O for an overhead view.
+                <b>Change your view</b>Press Esc to release the mouse. Tap the
+                minimap or press M to choose a room. Use O for an overhead view,
+                or Evening to change the lighting.
               </p>
             </div>
           </section>

@@ -7,6 +7,7 @@ export const start = samplePlan.rooms.find(
 )!.entry;
 type Tour = {
   overview: boolean;
+  mapOpen: boolean;
   evening: boolean;
   pose: Pose;
   locked: boolean;
@@ -19,6 +20,7 @@ type Tour = {
 };
 export const useTour = create<Tour>((set) => ({
   overview: false,
+  mapOpen: false,
   evening: false,
   pose: start,
   locked: false,
