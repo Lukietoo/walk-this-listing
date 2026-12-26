@@ -1,144 +1,70 @@
-import { useMemo } from "react";
-import {
-  along,
-  bounds,
-  feet,
-  openingsOn,
-  panels,
-  trim,
-  wallAngle,
-} from "@/lib/geometry";
+import { useLayoutEffect, useMemo, useRef } from "react";
+import type { InstancedMesh } from "three";
+import { bounds, feet } from "@/lib/geometry";
 import type { FloorPlan } from "@/lib/schema";
 import { Surfaces } from "./Surfaces";
 import { buildFurniture } from "./furniture";
+import { landscape, populate, structure, type Part } from "./instances";
 
-type Vec3 = [number, number, number];
-function Block({ at, size, color }: { at: Vec3; size: Vec3; color: string }) {
+function Batch({
+  parts,
+  foliage = false,
+}: {
+  parts: Part[];
+  foliage?: boolean;
+}) {
+  const mesh = useRef<InstancedMesh>(null);
+  useLayoutEffect(() => {
+    if (mesh.current) populate(mesh.current, parts);
+  }, [parts]);
   return (
-    <mesh position={at} castShadow receiveShadow>
-      <boxGeometry args={size} />
-      <meshStandardMaterial color={color} />
-    </mesh>
+    <instancedMesh
+      ref={mesh}
+      args={[undefined, undefined, parts.length]}
+      castShadow={!foliage}
+      receiveShadow={!foliage}
+    >
+      {foliage ? <dodecahedronGeometry args={[1, 0]} /> : <boxGeometry />}
+      <meshStandardMaterial flatShading={foliage} />
+    </instancedMesh>
   );
 }
+
 function Structure({ plan }: { plan: FloorPlan }) {
-  const unit = feet(plan);
-  const { frame, addedDepth } = trim(plan);
-  const pieces = useMemo(() => panels(plan), [plan]);
+  const { blocks, glass } = useMemo(() => structure(plan), [plan]);
   const furniture = useMemo(() => buildFurniture(plan.furniture), [plan]);
   return (
     <>
-      {pieces.map(
-        ({ position: [x, z], angle, bottom, width, height, depth }, i) => (
-          <group key={i} position={[x, bottom, z]} rotation-y={-angle}>
-            <Block
-              at={[0, height / 2, 0]}
-              size={[width, height, depth]}
-              color="#fff6e9"
-            />
-            {!bottom && (
-              <Block
-                at={[0, 0.19 * unit, 0]}
-                size={[width, 0.38 * unit, depth + addedDepth]}
-                color="#e0d6c9"
-              />
-            )}
-          </group>
-        ),
-      )}
-      {plan.walls.flatMap((w) =>
-        openingsOn(plan, w).map((o) => {
-          const [x, z] = along(w, o.offset + o.width / 2);
-          const depth = w.thickness + addedDepth;
-          const color = o.type === "door" ? "#c09367" : "#435362";
-          return (
-            <group
-              key={o.id}
-              position={[x, o.sill, z]}
-              rotation-y={-wallAngle(w)}
-            >
-              {[-1, 1].map((s) => (
-                <Block
-                  key={s}
-                  at={[s * (o.width / 2 - frame / 2), o.height / 2, 0]}
-                  size={[frame, o.height, depth]}
-                  color={color}
-                />
-              ))}
-              <Block
-                at={[0, o.height - frame / 2, 0]}
-                size={[o.width, frame, depth]}
-                color={color}
-              />
-              {o.type === "window" && (
-                <>
-                  <Block
-                    at={[0, 0, 0]}
-                    size={[o.width, frame, depth + 0.19 * unit]}
-                    color="#e1d6c4"
-                  />
-                  <Block
-                    at={[0, o.height / 2, 0]}
-                    size={[frame * 0.7, o.height, frame]}
-                    color={color}
-                  />
-                  <mesh position-y={o.height / 2}>
-                    <boxGeometry args={[o.width, o.height, 0.02 * unit]} />
-                    <meshStandardMaterial
-                      transparent
-                      opacity={0.13}
-                      color="#aed9ff"
-                      depthWrite={false}
-                    />
-                  </mesh>
-                </>
-              )}
-            </group>
-          );
-        }),
-      )}
+      <Batch parts={blocks} />
+      {/* Transparent panes need independent depth sorting. */}
+      {glass.map(({ position, size, yaw, color }, i) => (
+        <mesh key={i} position={position} rotation-y={yaw}>
+          <boxGeometry args={size} />
+          <meshStandardMaterial
+            transparent
+            opacity={0.13}
+            color={color}
+            depthWrite={false}
+          />
+        </mesh>
+      ))}
       <mesh geometry={furniture} castShadow receiveShadow>
         <meshStandardMaterial vertexColors roughness={0.82} />
       </mesh>
     </>
   );
 }
+
 function Landscape({ plan }: { plan: FloorPlan }) {
-  const { x, z, w, d } = bounds(plan),
-    unit = feet(plan);
+  const { trunks, crowns } = useMemo(() => landscape(plan), [plan]);
   return (
     <>
-      {Array.from({ length: 44 }, (_, i) => {
-        const a = i * 2.4,
-          radius = (35 + 6 * Math.cos(i * 78)) * unit;
-        const h = (9 + 4 * Math.sin(i * 2)) * unit;
-        return (
-          <group
-            key={i}
-            position={[
-              x + w / 2 + (radius + w / 2) * Math.cos(a),
-              0,
-              z + d / 2 + (radius + d / 2) * Math.sin(a),
-            ]}
-          >
-            <Block
-              at={[0, h * 0.26, 0]}
-              size={[unit, h * 0.52, unit]}
-              color="#8b674e"
-            />
-            <mesh position-y={h * 0.87} scale={[0.45 * h, 0.66 * h, 0.45 * h]}>
-              <dodecahedronGeometry args={[1, 0]} />
-              <meshStandardMaterial
-                color={i % 2 ? "#5c855e" : "#79975e"}
-                flatShading
-              />
-            </mesh>
-          </group>
-        );
-      })}
+      <Batch parts={trunks} />
+      <Batch parts={crowns} foliage />
     </>
   );
 }
+
 export function House({
   plan,
   overview,

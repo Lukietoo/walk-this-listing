@@ -71,6 +71,10 @@ flowchart TD
 - The player has a 0.72 ft radius. Movement uses short steps and slides along the closest surface, including rotated furniture and door corners. The walkthrough and collision checks share the same frame and baseboard dimensions. Windows stay solid, even above low sills. Rugs are walkable. The camera can step outside onto the patio or front lawn within a bounded yard.
 - Furniture parts share one merged mesh. Floor textures, plants and trees are generated in code. Rendering pauses while the camera and scene are idle.
 
+### Rendering budget
+
+The sample uses three instanced meshes for 210 opaque building parts, 44 trunks and 44 tree crowns. Each batch shares a geometry and material, with a transform and color per instance. Three.js culls a whole batch at once, so it can process more offscreen triangles in exchange for fewer draw calls. The 13 glass panes stay separate so Three.js can sort them by depth. Floors, furniture and shadows have their own rendering costs.
+
 ## Decisions
 
 **Keep the schema central.** A corrected wall should move in the plan, mesh and collision system together. The schema also makes invalid references testable without starting a browser. Schema validation alone cannot establish whether a room is reachable, so separate spatial tests exercise the furnished sample.
@@ -90,7 +94,7 @@ npm run typecheck
 npm run build
 ```
 
-Vitest covers the schema, window and furniture clearances, both directions through every door, and off-center approaches at walking and sprint speeds. It also checks for two feet of unobstructed forward motion after every jump and a straight walk from the kitchen to the patio. A half-foot grid search runs the same collision code as the camera, starting at the front door and checking every destination without using the lawn as a shortcut. This checks the sample, not arbitrary future plans.
+Vitest covers the schema, window and furniture clearances, both directions through every door, and off-center approaches at walking and sprint speeds. It also checks for two feet of unobstructed forward motion after every jump and a straight walk from the kitchen to the patio. Three.js raycasts check the actual instanced geometry at doors, windows and frames. A half-foot grid search runs the same collision code as the camera, starting at the front door and checking every destination without using the lawn as a shortcut. This checks the sample, not arbitrary future plans.
 
 For a manual smoke test, open the drawing, check its dimensions, enter the house, walk from the living area to the kitchen and cross the patio slider. Return through the hall, try each room jump and toggle lighting. Confirm that O returns you to your last walking position and Esc releases the mouse. Test on a touch device before release.
 
