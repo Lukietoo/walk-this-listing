@@ -126,7 +126,7 @@ export function Controls({ plan }: { plan: FloorPlan }) {
     const keyup = (e: KeyboardEvent) => keys.current.delete(e.code);
     const reset = () => {
       keys.current.clear();
-      useTour.setState({ stick: [0, 0] });
+      useTour.setState({ stick: null });
       pointer = undefined;
     };
     const unsubscribe = useTour.subscribe((s, old) => {
@@ -137,6 +137,8 @@ export function Controls({ plan }: { plan: FloorPlan }) {
     canvas.addEventListener("click", enter);
     document.addEventListener("pointerlockerror", failed);
     window.addEventListener("blur", reset);
+    window.addEventListener("resize", reset);
+    document.addEventListener("visibilitychange", reset);
     window.addEventListener("keydown", keydown);
     window.addEventListener("keyup", keyup);
     document.addEventListener("mousemove", mouse);
@@ -145,12 +147,15 @@ export function Controls({ plan }: { plan: FloorPlan }) {
     canvas.addEventListener("pointermove", drag);
     canvas.addEventListener("pointerup", up);
     canvas.addEventListener("pointercancel", up);
+    canvas.addEventListener("lostpointercapture", up);
     return () => {
       unsubscribe();
       reset();
       canvas.removeEventListener("click", enter);
       document.removeEventListener("pointerlockerror", failed);
       window.removeEventListener("blur", reset);
+      window.removeEventListener("resize", reset);
+      document.removeEventListener("visibilitychange", reset);
       window.removeEventListener("keydown", keydown);
       window.removeEventListener("keyup", keyup);
       document.removeEventListener("mousemove", mouse);
@@ -159,6 +164,7 @@ export function Controls({ plan }: { plan: FloorPlan }) {
       canvas.removeEventListener("pointermove", drag);
       canvas.removeEventListener("pointerup", up);
       canvas.removeEventListener("pointercancel", up);
+      canvas.removeEventListener("lostpointercapture", up);
     };
   }, [canvas, overview, invalidate]);
   useFrame((_, dt) => {
@@ -176,8 +182,8 @@ export function Controls({ plan }: { plan: FloorPlan }) {
       );
       invalidate();
     }
-    const forward = pressed("KeyW") - pressed("KeyS") - stick[1];
-    const side = pressed("KeyD") - pressed("KeyA") + stick[0];
+    const forward = pressed("KeyW") - pressed("KeyS") - (stick?.axes[1] ?? 0);
+    const side = pressed("KeyD") - pressed("KeyA") + (stick?.axes[0] ?? 0);
     const pace = pressed("ShiftLeft") || pressed("ShiftRight") ? 10 : 5.4;
     const step =
       (pace * unit * Math.min(0.065, dt)) /

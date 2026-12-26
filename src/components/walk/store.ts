@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { samplePlan } from "@/data/sample-listing";
-import type { Pose, Point } from "@/lib/schema";
+import type { StickGesture } from "@/lib/input";
+import type { Pose } from "@/lib/schema";
 
 export const start = samplePlan.rooms.find(
   (r) => r.id === samplePlan.startRoomId,
@@ -12,7 +13,7 @@ type Tour = {
   pose: Pose;
   locked: boolean;
   lockFailed: boolean;
-  stick: Point;
+  stick: StickGesture | null;
   ready: boolean;
   destination: Pose;
   jump: (entry: Pose) => void;
@@ -25,7 +26,7 @@ export const useTour = create<Tour>((set) => ({
   pose: start,
   locked: false,
   lockFailed: false,
-  stick: [0, 0],
+  stick: null,
   ready: false,
   destination: start,
   jump: (entry) =>

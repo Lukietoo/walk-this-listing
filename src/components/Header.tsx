@@ -70,8 +70,8 @@ export function Header() {
               <p>
                 <b>Walk inside</b>Choose Walk this listing. Click the scene to
                 look around with your mouse, or use the arrow keys. Move with
-                WASD. On touchscreens, drag to look and use the joystick to
-                move.
+                WASD. On touchscreens, drag in the lower left to walk and swipe
+                on the right to look.
               </p>
               <Sun />
               <p>

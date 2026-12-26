@@ -1,5 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { joystickInput, cameraLook } from "../src/lib/input";
+import {
+  joystickInput,
+  cameraLook,
+  beginStick,
+  dragStick,
+  stickRadius,
+  stickTravel,
+} from "../src/lib/input";
 
 describe("touch controller", () => {
   it("rests at zero through small thumb movements", () => {
@@ -25,5 +32,39 @@ describe("camera input", () => {
   });
   it("converts vertical degrees to camera radians", () => {
     expect(cameraLook(40, 0, 0, 45).pitch).toBeCloseTo(Math.PI / 4);
+  });
+});
+
+describe("floating joystick", () => {
+  const pad = { left: 8, top: 400, width: 160, height: 250 };
+  it("starts at the thumb and leaves a stationary tap neutral", () => {
+    const start = beginStick(7, [100, 500], pad);
+    expect(start.center).toEqual([92, 100]);
+    expect(start.axes).toEqual([0, 0]);
+    expect(dragStick(start, 7, [102, 499])).toBe(start);
+  });
+  it("clamps the ring at safe edges without offsetting movement", () => {
+    const start = beginStick(3, [9, 649], pad);
+    expect(start.center).toEqual([stickRadius, pad.height - stickRadius]);
+    expect(start.axes).toEqual([0, 0]);
+    expect(dragStick(start, 3, [9, 649 - stickTravel])?.axes).toEqual([0, -1]);
+    const opposite = beginStick(4, [167, 401], pad);
+    expect(opposite.center).toEqual([pad.width - stickRadius, stickRadius]);
+    expect(dragStick(opposite, 4, [167 - stickTravel, 401])?.axes).toEqual([
+      -1, 0,
+    ]);
+  });
+  it("ignores a second finger and tracks the first beyond the pad", () => {
+    const start = beginStick(1, [90, 540], pad);
+    const moving = dragStick(start, 1, [90, 300]);
+    expect(moving?.axes).toEqual([0, -1]);
+    expect(dragStick(moving, 2, [0, 500])).toBe(moving);
+    expect(dragStick(moving, 1, [90, 540])?.axes).toEqual([0, 0]);
+  });
+  it("ignores late movements after cancellation or a new gesture", () => {
+    expect(dragStick(null, 4, [70, 300])).toBeNull();
+    const fresh = beginStick(5, [80, 475], pad);
+    expect(dragStick(fresh, 4, [70, 300])).toBe(fresh);
+    expect(dragStick(fresh, 5, [80, 475 + stickTravel])?.axes).toEqual([0, 1]);
   });
 });

@@ -21,13 +21,15 @@ Open [localhost:3000](http://localhost:3000). Select the drawing for [the inspec
 
 | Action | Desktop | Touch |
 | --- | --- | --- |
-| Look | Click for pointer lock, drag or use arrow keys | Drag anywhere in the scene |
-| Move | WASD, hold Shift for faster motion | Drag the left joystick |
+| Look | Click for pointer lock, drag or use arrow keys | Swipe on the right side of the scene |
+| Move | WASD, hold Shift for faster motion | Drag in the lower-left corner |
 | Use the toolbar | Esc releases the cursor | Tap a control |
 | Inspect the house | O or Overview, drag to orbit and scroll to zoom | Overview, drag and pinch |
 | Change rooms | M, minimap or Jump to room | Tap the minimap or Jump to room |
 | Toggle lighting | Evening or Day | Evening or Day |
 | Return to the listing | Listing | Listing |
+
+On a phone, put your left thumb in the lower-left area of the scene. The joystick centers on your touch. Drag farther to walk faster and lift to stop. Use your right thumb to look around while moving. Rotating your phone or leaving the app stops movement.
 
 The minimap is north-up. The blue marker tracks the camera and the cone indicates its heading. Select a room on the expanded map or use its keyboard-accessible room list to start at the doorway. The tour pauses while the map is open. Esc closes it without changing your position. Doors are rendered open. From the living room, head north to the kitchen or turn east through the wide opening into the hall. The primary bedroom has the only entrance to its ensuite.
 

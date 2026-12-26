@@ -148,7 +148,7 @@
   transform: translate(-50%, -50%);
   box-shadow: 0 0 3px #000;
 }
-.stick,
+.move-pad,
 .hints .touch {
   display: none;
 }
@@ -209,15 +209,23 @@
   .hints .touch {
     display: flex;
   }
+  .move-pad {
+    position: absolute;
+    left: max(8px, env(safe-area-inset-left));
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: clamp(118px, 44%, 300px);
+    height: clamp(124px, 44%, 300px);
+    display: block;
+    touch-action: none;
+  }
   .stick {
     position: absolute;
-    bottom: max(86px, 12%);
-    left: 7%;
-    width: 114px;
-    height: 114px;
+    pointer-events: none;
+    left: clamp(60px, 45%, 100px);
+    top: clamp(57px, 50%, 165px);
+    transform: translate(-50%, -50%);
     display: grid;
     place-items: center;
-    touch-action: none;
     border-radius: 50%;
     border: 2px solid #fffa;
     background: #13264040;
@@ -234,8 +242,7 @@
 }
 @media (max-height: 500px) {
   .stick {
-    bottom: 18px;
-    left: 22px;
+    top: calc(100% - 67px);
   }
   .mini {
     width: 108px;
@@ -245,6 +252,24 @@
   }
   .tour .bar {
     height: 53px;
+  }
+}
+@media (any-pointer: coarse) {
+  .viewport:has(.move-pad[data-moving="true"]) .hints {
+    visibility: hidden;
+  }
+  .hints .touch {
+    text-align: center;
+  }
+}
+@media (any-pointer: coarse) and (max-height: 640px) {
+  .viewport:has(.move-pad) .hints {
+    top: 12px;
+    bottom: auto;
+    left: 12px;
+    transform: none;
+    max-width: calc(100% - 172px);
+    white-space: normal;
   }
 }
 .tour nav button {
@@ -374,7 +399,7 @@
     width: 12px;
   }
 }
-@media (max-height: 580px) {
+@media (max-height: 580px) and (min-width: 560px) {
   .room-map {
     width: min(95vw, 870px);
   }
