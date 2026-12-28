@@ -66,6 +66,7 @@ export function Controls({ plan }: { plan: FloorPlan }) {
     const down = (e: PointerEvent) => {
       if (
         pointer !== undefined ||
+        useTour.getState().mapOpen ||
         overview ||
         e.button !== 0 ||
         document.pointerLockElement === canvas
@@ -94,6 +95,7 @@ export function Controls({ plan }: { plan: FloorPlan }) {
     const enter = (e: MouseEvent) => {
       if (
         moved ||
+        useTour.getState().mapOpen ||
         overview ||
         document.pointerLockElement ||
         ("pointerType" in e && e.pointerType === "touch")
@@ -107,10 +109,24 @@ export function Controls({ plan }: { plan: FloorPlan }) {
       }
     };
     const mouse = (e: MouseEvent) => {
-      if (document.pointerLockElement === canvas && !overview)
+      if (
+        document.pointerLockElement === canvas &&
+        !overview &&
+        !useTour.getState().mapOpen
+      )
         look(e.movementX, e.movementY, 0.115);
     };
     const lock = () => {
+      // A lock request can resolve after the room picker opens. Never capture
+      // the pointer while a modal takes ownership of keyboard and mouse input.
+      if (
+        document.pointerLockElement === canvas &&
+        useTour.getState().mapOpen
+      ) {
+        document.exitPointerLock();
+        keys.current.clear();
+        return;
+      }
       useTour.setState({
         locked: document.pointerLockElement === canvas,
         lockFailed: false,
@@ -129,7 +145,6 @@ export function Controls({ plan }: { plan: FloorPlan }) {
       )
         return;
       if (e.code === "KeyM" && !e.repeat) {
-        if (document.pointerLockElement === canvas) document.exitPointerLock();
         useTour.setState({ mapOpen: true });
         return;
       }
@@ -153,6 +168,8 @@ export function Controls({ plan }: { plan: FloorPlan }) {
       pointer = undefined;
     };
     const unsubscribe = useTour.subscribe((s, old) => {
+      if (s.mapOpen && !old.mapOpen && document.pointerLockElement === canvas)
+        document.exitPointerLock();
       if ((s.mapOpen && !old.mapOpen) || s.destination !== old.destination)
         reset();
       if (s.stick !== old.stick || s.mapOpen !== old.mapOpen) invalidate();
