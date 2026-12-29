@@ -41,3 +41,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Issue workflow
+
+1. Read [the spec](SPEC.md) and [the plan](PLAN.md). Check open PRs and assignments before claiming a Ready issue. Keep dependent work in Backlog until prerequisites merge.
+2. Move the issue to In Progress when work starts. Use a separate branch per issue. Coordinate shared files before editing.
+3. Follow the verification section above. Keep the sample path independent of editing tools.
+4. Open a PR with `Closes #<number>`, evidence for each acceptance check, and any untested cases. Include a short recording for visual changes. Move to In Review.
+5. Leave merging to the maintainer unless authorized. Mark Done after merge and verification. If the board is unavailable, record progress on the issue.
