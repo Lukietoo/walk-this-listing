@@ -52,6 +52,8 @@ export function Controls({ plan }: { plan: FloorPlan }) {
   }, [camera, overview, x, z, w, d, distance, invalidate]);
   useEffect(() => {
     let pointer: number | undefined,
+      startX = 0,
+      startY = 0,
       px = 0,
       py = 0,
       moved = false;
@@ -73,6 +75,8 @@ export function Controls({ plan }: { plan: FloorPlan }) {
       )
         return;
       pointer = e.pointerId;
+      startX = e.clientX;
+      startY = e.clientY;
       px = e.clientX;
       py = e.clientY;
       moved = false;
@@ -82,7 +86,9 @@ export function Controls({ plan }: { plan: FloorPlan }) {
       if (e.pointerId !== pointer || overview) return;
       const dx = e.clientX - px,
         dy = e.clientY - py;
-      if (Math.hypot(dx, dy) > 1) moved = true;
+      // A slow drag can travel far in one-pixel steps. Check displacement
+      // from the press and remember the drag even if it returns to the start.
+      if (Math.hypot(e.clientX - startX, e.clientY - startY) > 1) moved = true;
       look(dx, dy, e.pointerType === "mouse" ? 0.16 : 0.23);
       px = e.clientX;
       py = e.clientY;
