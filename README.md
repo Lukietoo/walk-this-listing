@@ -102,6 +102,16 @@ Vitest covers the schema, window and furniture clearances, both directions throu
 
 Recovery tests check the fallback markup, interrupted input, repeated failures and room selection across retries. Overview tests run the keyboard commands against a Three.js camera and the orbit controls used by drei.
 
+For a repeatable browser smoke of the sample visitor path, run the production build locally, with Playwright installed separately (no new runtime dependency):
+
+```sh
+npm run start
+# in another terminal
+node tests/browser-first-tour.cjs
+```
+
+Set `WALK_TEST_BASE` to a different local server URL, `CHROMIUM_EXECUTABLE` to a separately installed Chromium executable, and `WALK_TEST_SCREENSHOT` to optionally capture the actual interior hallway. The test enters from the listing, moves its real camera through the first interior doorway using supported keyboard/drag controls, checks the adjacent solid wall blocks movement, opens the floor-plan preview and returns to the listing. It asserts reaching the Hall within 60 seconds and records elapsed wall-clock time. [Actual browser evidence](docs/first-tour-verification.png).
+
 For a manual smoke test, open the drawing, check its dimensions, enter the house, walk from the living area to the kitchen and cross the patio slider. Return through the hall, try each room jump and toggle lighting. Confirm that O returns you to your last walking position and Esc releases the mouse. Test on a touch device before release. With WebGL disabled, confirm that the plan and room buttons are usable by keyboard and that a failed retry preserves your selection.
 
 ## Milestones
